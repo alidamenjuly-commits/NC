@@ -27,4 +27,3 @@ Open the project in the Vercel dashboard and drop the new folder onto it. Photos
 
 ## Libraries included (in /vendor)
 three.js r180 (MIT), GSAP 3 + ScrollTrigger, Lenis (MIT). The functions use @vercel/blob.
-# NC
