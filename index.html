@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <script>try{if(localStorage.getItem('mnc-lang')==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar';document.documentElement.classList.add('translating');setTimeout(()=>document.documentElement.classList.remove('translating'),2200)}}catch{}</script>
-<style>.translating body{visibility:hidden}</style>
+<style>.translating body{visibility:hidden}.translating .loader{visibility:visible}html.is-loading{overflow:hidden}</style>
 <meta charset="utf-8">
 <link rel="preload" as="fetch" href="models/sofa.glb" crossorigin="anonymous" fetchpriority="high">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,9 +21,10 @@
 </head>
 <body>
 
-<div class="loader" id="loader" aria-hidden="true" hidden>
+<div class="loader" id="loader" aria-hidden="true">
  <img src="media/logo.webp" alt="" class="loader-logo">
  <div class="loader-bar"><span id="loadBar"></span></div>
+ <span class="loader-count" id="loadCount">0</span>
 </div>
 
 <div class="progress" id="progress"></div>
