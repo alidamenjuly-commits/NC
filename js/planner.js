@@ -564,7 +564,7 @@ export function initPlanner() {
  let dist = 10
  function fitCamera() {
   const half = Math.hypot(state.W, state.L) / 2 + 0.6
-  dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect * 1.05)
+  dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect * 0.91)
  }
  function placeCamera() {
   const d = dist / view.zoom
@@ -761,3 +761,4 @@ export function initPlanner() {
   })
  } })
 }
+

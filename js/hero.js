@@ -112,7 +112,7 @@ export async function initHero(onProgress) {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1250000/(w*h))))
   renderer.setSize(w,h,false);camera.aspect=w/h
   const distance=Math.max(Math.hypot(size.x,size.z)*.56/camera.aspect,size.y*.78+size.z*.18)/Math.tan(Math.PI/12)+size.z*.32
-  camera.position.set(0,size.y*.49+distance*.22,distance);camera.lookAt(0,size.y*.49,0);camera.updateProjectionMatrix();request()
+  camera.zoom=w<560?1.12:1.04;camera.position.set(0,size.y*.49+distance*.22,distance);camera.lookAt(0,size.y*.49,0);camera.updateProjectionMatrix();request()
  }
  new ResizeObserver(resize).observe(canvas);resize()
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;request()}).observe(canvas)
@@ -127,3 +127,4 @@ export async function initHero(onProgress) {
  document.querySelector('#reset').onclick=()=>{goal=-.36+Math.round((angle+.36)/(2*Math.PI))*2*Math.PI;request()}
  swatches.hidden=false;document.querySelector('.turn').hidden=false
 }
+
