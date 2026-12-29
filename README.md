@@ -27,3 +27,11 @@ Open the project in the Vercel dashboard and drop the new folder onto it. Photos
 
 ## Libraries included (in /vendor)
 three.js r180 (MIT), GSAP 3 + ScrollTrigger, Lenis (MIT). The functions use @vercel/blob.
+
+## Collection refresh
+- 15 supplied furniture images are organized under `media/collection`. The phone screenshot was not included.
+- The homepage filters the catalogue by sofas, armchairs, accents and beds. All pieces have product pages and ad links.
+- Descriptive product names are provisional. Confirm them and add exact prices, dimensions and materials through the admin dashboard.
+- Existing saved products are preserved. On the first visit after this upgrade, the new collection is merged into older saved catalogues; log into the admin dashboard and publish to store the upgraded catalogue.
+- Homepage hero and both editorial photos can be changed in admin.
+- Keep the existing Blob connection and ADMIN_PASSWORD. Set PHONE and META_PIXEL_ID in js/config.js if needed.

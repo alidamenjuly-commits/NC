@@ -9,10 +9,10 @@ function clean(input) {
   let id = text(p.id, 40).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'piece'
   while (seen.has(id)) id += '-2'
   seen.add(id)
-  return { id, name: text(p.name, 60) || 'Untitled', type: text(p.type, 40), price: text(p.price, 40), description: text(p.description, 1200), image: imageUrl(p.image) }
+  return { id, nameAr:text(p.nameAr,60),descriptionAr:text(p.descriptionAr,1200), name: text(p.name, 60) || 'Untitled', type: text(p.type, 40), price: text(p.price, 40), description: text(p.description, 1200), image: imageUrl(p.image) }
  }).filter(p => p.image)
- const photos = { mood1: imageUrl(input?.photos?.mood1), mood2: imageUrl(input?.photos?.mood2) }
- return { products, photos, savedAt: new Date().toISOString() }
+ const photos = { hero: imageUrl(input?.photos?.hero), mood1: imageUrl(input?.photos?.mood1), mood2: imageUrl(input?.photos?.mood2) }
+ return { catalogVersion: 2, products, photos, savedAt: new Date().toISOString() }
 }
 
 export async function POST(request) {

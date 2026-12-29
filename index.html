@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script>try{if(localStorage.getItem('mnc-lang')==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar';document.documentElement.classList.add('translating');setTimeout(()=>document.documentElement.classList.remove('translating'),2200)}}catch{}</script>
+<style>.translating body{visibility:hidden}</style>
 <meta charset="utf-8">
+<link rel="preload" as="fetch" href="models/sofa.glb" crossorigin="anonymous" fetchpriority="high">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modern NC Furniture · Sofas, beds and armchairs</title>
 <meta name="description" content="Explore Modern NC furniture collections — sofas, beds, armchairs and more. Plan your room to scale and ask for a quote.">
@@ -18,7 +21,7 @@
 </head>
 <body>
 
-<div class="loader" id="loader" aria-hidden="true">
+<div class="loader" id="loader" aria-hidden="true" hidden>
  <img src="media/logo.webp" alt="" class="loader-logo">
  <div class="loader-bar"><span id="loadBar"></span></div>
 </div>
@@ -44,44 +47,28 @@
 <main>
 
 <!-- HERO: static image with entrance animation -->
-<section class="hero" id="top">
- <div class="hero-bg">
-  <img src="media/hero.webp" alt="Modern NC furniture showcase" class="hero-img">
-  <div class="hero-overlay"></div>
- </div>
- <div class="hero-content">
-  <p class="eyebrow" data-i18n="hero_eyebrow">Modern NC Furniture</p>
-  <h1 class="split" data-manual data-i18n="hero_title">Comfort,<br><em>sculpted.</em></h1>
-  <p class="lead" data-i18n="hero_lead">Sofas, beds and armchairs for homes that slow down.</p>
-  <a class="btn btn-accent magnetic" href="#collection" data-i18n="hero_btn">Explore the collection</a>
- </div>
- <div class="scroll-cue" id="scrollCue"><span></span><span data-i18n="scroll_cue">Scroll</span></div>
-</section>
-
-<div class="marquee" aria-hidden="true">
- <div class="marquee-track" id="marquee">
-  <span>Sofas</span><i>✦</i><span>Corner sets</span><i>✦</i><span>Beds</span><i>✦</i><span>Armchairs</span><i>✦</i><span>Your colour</span><i>✦</i><span>Your size</span><i>✦</i>
- </div>
+<section id="top" class="room">
+<div class="intro"><h1>Comfort,<br><em>sculpted.</em></h1><a class="btn btn-accent" href="#collection" data-i18n="hero_btn">Explore the collection</a></div>
+<div class="viewer">
+<img id="heroPhoto" hidden alt="Modern NC sofa">
+<canvas id="sofa3d" tabindex="0" aria-label="Rotate sofa with left and right arrows or drag"></canvas>
+<div class="turn" hidden><button aria-label="Rotate left" id="prev">←</button><button id="reset">Reset view</button><button aria-label="Rotate right" id="next">→</button></div>
 </div>
-
-<section class="statement">
- <p class="statement-text" id="statement" data-i18n="statement">We make pieces you sink into after a long day, in the colour and size that fit your home, so the room feels like it was planned around you.</p>
+<div class="palette" id="swatches" aria-label="Fabric colour" hidden></div>
 </section>
-
 <!-- COLLECTION: category folders -->
 <section class="collection" id="collection">
  <div class="collection-head">
-  <p class="eyebrow" data-i18n="coll_eyebrow">The collection</p>
-  <h2 class="split" data-i18n="coll_title">Browse by <em>category.</em></h2>
-  <p class="muted" data-i18n="coll_sub">Tap a category to explore pieces.</p>
+  <div><p class="eyebrow" data-i18n="coll_eyebrow">The collection</p>
+  <h2 data-i18n="coll_title">Find your next piece.</h2></div>
+  <p class="muted" data-i18n="coll_sub">Explore the latest furniture and request colours, sizes and prices.</p>
  </div>
- <div class="categories" id="categories"></div>
- <!-- Expanded view for a single category -->
- <div class="category-view" id="categoryView" hidden>
-  <button class="back-btn" id="backBtn"><span>←</span> <span data-i18n="back">Back to categories</span></button>
-  <h3 class="category-title" id="categoryTitle"></h3>
-  <div class="track" id="track"></div>
+ <div class="collection-controls">
+  <div class="filter-tabs" id="categories" aria-label="Filter collection"></div>
+  <p class="results-count" id="resultsCount" aria-live="polite"></p>
  </div>
+ <div class="track" id="track"></div>
+ <div class="collection-more"><button class="btn btn-outline" id="showMore" hidden data-i18n="show_more">View more pieces</button></div>
 </section>
 
 <!-- PROCESS -->
@@ -93,7 +80,7 @@
   <ol class="steps">
    <li><span class="num">01</span><h3 data-i18n="step1_title">Choose a piece</h3><p data-i18n="step1_desc">Browse the collection and pick the shape you love.</p></li>
    <li><span class="num">02</span><h3 data-i18n="step2_title">Plan your room</h3><p data-i18n="step2_desc">Enter your room size and try pieces in the playground below.</p></li>
-   <li><span class="num">03</span><h3 data-i18n="step3_title">Get your quote</h3><p data-i18n="step3_desc">Send your plan on WhatsApp and we reply with prices and options.</p></li>
+   <li><span class="num">03</span><h3 data-i18n="step3_title">Get your quote</h3><p data-i18n="step3_desc">Send your plan and we reply with prices and options.</p></li>
   </ol>
  </div>
 </section>
@@ -102,7 +89,7 @@
 <section class="planner" id="planner">
  <div class="planner-head">
   <p class="eyebrow toon" data-i18n="plan_eyebrow">Room playground</p>
-  <h2 class="split toon-title" data-i18n="plan_title">Design your room!</h2>
+  <h2 class="split toon-title" data-i18n="plan_title">Design your room</h2>
   <p data-i18n="plan_desc">Type your real room size, drop in furniture and move it around. Everything is to scale.</p>
  </div>
 
@@ -111,11 +98,11 @@
    <div class="group">
     <h4 data-i18n="plan_room">1. Room size</h4>
     <div class="size-row">
-     <label><span data-i18n="plan_width">Width</span><span><input type="number" id="roomWn" min="2" max="12" step="0.1" inputmode="decimal"> m</span></label>
+     <label><span data-i18n="plan_width">Width</span><span><input type="number" id="roomWn" min="2" max="12" step="0.1" inputmode="decimal"> <span class="unit">m</span></span></label>
      <input type="range" id="roomW" min="2" max="12" step="0.1" aria-label="Room width">
     </div>
     <div class="size-row">
-     <label><span data-i18n="plan_length">Length</span><span><input type="number" id="roomLn" min="2" max="12" step="0.1" inputmode="decimal"> m</span></label>
+     <label><span data-i18n="plan_length">Length</span><span><input type="number" id="roomLn" min="2" max="12" step="0.1" inputmode="decimal"> <span class="unit">m</span></span></label>
      <input type="range" id="roomL" min="2" max="12" step="0.1" aria-label="Room length">
     </div>
     <div class="presets" id="presets"></div>
@@ -169,12 +156,12 @@
 
 <!-- MOOD -->
 <section class="mood">
- <div class="mood-img"><img src="media/lounge.webp" alt="A curved sofa in a warm living room" loading="lazy"></div>
+ <div class="mood-img"><img src="media/collection/olive-sectional.jpg" alt="A curved sofa in a warm living room" loading="lazy"></div>
  <div class="mood-copy">
   <h2 class="split" data-i18n="mood_title">Made for <em>slow evenings.</em></h2>
   <p data-i18n="mood_desc">Every piece starts with how you want to sit, sleep and gather.</p>
  </div>
- <div class="mood-img second"><img src="media/sleep.webp" alt="A soft upholstered bed" loading="lazy"></div>
+ <div class="mood-img second"><img src="media/collection/boucle-lounge-chair.jpg" alt="Rounded upholstered lounge chairs" loading="lazy"></div>
 </section>
 
 </main>
@@ -186,14 +173,14 @@
   <a class="btn btn-ghost" href="https://www.instagram.com/modern_nc_furniture/" target="_blank" rel="noopener">Instagram</a>
  </div>
  <img src="media/logo.webp" alt="Modern NC Furniture" class="footer-logo" loading="lazy">
- <p class="credit">© <span id="year"></span> Modern NC Furniture</p>
-</footer>
+ <p class="credit">© <span id="year"></span> <span class="mark">Modern NC Furniture</span></p>
+<small>3D sofa © 2021 Wayfair · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Colours adapted</small></footer>
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
-<script src="vendor/lenis.min.js"></script>
+
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

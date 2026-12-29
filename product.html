@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script>try{if(localStorage.getItem('mnc-lang')==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar';document.documentElement.classList.add('translating');setTimeout(()=>document.documentElement.classList.remove('translating'),2200)}}catch{}</script>
+<style>.translating body{visibility:hidden}</style>
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modern NC Furniture</title>
 <meta name="description" content="Sofas, beds and armchairs by Modern NC Furniture.">
 <meta name="theme-color" content="#1a1a18">
-<meta property="og:image" content="media/hero.webp">
+<meta property="og:image" content="media/collection/cloud-modular-sofa.jpg">
 <link rel="icon" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,18 +23,18 @@
   <span>Modern NC</span>
  </a>
  <nav class="nav-links"><a href="./#collection">Collection</a><a href="./#planner">Room planner</a></nav>
- <a class="btn btn-accent btn-sm" id="navAsk">Ask about it</a>
+ <div class="nav-right"><button class="lang-btn" id="langBtn" aria-label="Switch language">العربية</button><button class="btn btn-accent btn-sm" id="navAsk">Ask about it</button></div>
 </header>
 
 <main class="pd" id="pd" aria-busy="true">
- <div class="pd-img"><img id="pdImg" alt=""></div>
+ <div class="pd-img"><img id="pdImg" alt="" decoding="async"><button id="zoomPhoto" class="zoom-photo" aria-label="View full image">View full image</button></div>
  <div class="pd-info">
-  <p class="eyebrow" id="pdType"></p>
+  <a class="product-back" href="./#collection">Back to collection</a><p class="eyebrow" id="pdType"></p>
   <h1 id="pdName"></h1>
   <p class="pd-price" id="pdPrice" hidden></p>
   <p class="pd-desc" id="pdDesc"></p>
   <div class="pd-cta">
-   <a class="btn btn-accent" id="pdAsk">Ask for price &amp; options</a>
+   <button class="btn btn-accent" id="pdAsk">Ask for price &amp; options</button>
    <a class="btn btn-ghost" href="./#planner">Plan it in my room</a>
   </div>
  </div>
@@ -45,9 +47,10 @@
 
 <footer class="footer pd-footer">
  <img src="media/logo.webp" alt="Modern NC Furniture" class="footer-logo" loading="lazy">
- <p class="credit">© <span id="year"></span> Modern NC Furniture</p>
+ <p class="credit">© <span id="year"></span> <span class="mark">Modern NC Furniture</span></p>
 </footer>
 
+<dialog id="photoDialog" class="photo-dialog"><button aria-label="Close image" class="dialog-close">×</button><img alt="" id="fullPhoto"></dialog>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script type="module" src="js/product.js"></script>
 </body>

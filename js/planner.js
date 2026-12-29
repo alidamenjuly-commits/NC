@@ -1,3 +1,4 @@
+import {tr,ar,localPiece,refresh} from './arabic.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { quote, toast, copyText } from './config.js'
@@ -273,7 +274,7 @@ export function initPlanner() {
  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
  let renderer
  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }) } catch { document.getElementById('plannerError').hidden = false; return }
- renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35))
  renderer.shadowMap.enabled = true
  renderer.shadowMap.type = THREE.PCFShadowMap
  const scene = new THREE.Scene()
@@ -282,7 +283,7 @@ export function initPlanner() {
  const sun = new THREE.DirectionalLight('#fff4e0', 2.2)
  sun.position.set(-4, 9, 6)
  sun.castShadow = true
- sun.shadow.mapSize.set(2048, 2048)
+ sun.shadow.mapSize.set(1024, 1024)
  sun.shadow.bias = -0.0006
  sun.shadow.normalBias = 0.03
  scene.add(sun, sun.target)
@@ -354,14 +355,14 @@ export function initPlanner() {
   windowOn(back, W, 'z')
   windowOn(right, L, 'x')
   // size labels
-  labels.w = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(W.toFixed(1) + ' m'), depthTest: false }))
-  labels.l = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(L.toFixed(1) + ' m'), depthTest: false }))
+  labels.w = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(W.toFixed(1) + ' '+tr('m')), depthTest: false }))
+  labels.l = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(L.toFixed(1) + ' '+tr('m')), depthTest: false }))
   for (const s of [labels.w, labels.l]) { s.scale.set(0.9, 0.34, 1); s.renderOrder = 10; room.add(s) }
   // shadows cover the room
   const r = Math.hypot(W, L) / 2 + 1
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 30 })
   sun.shadow.camera.updateProjectionMatrix()
-  document.getElementById('roomInfo').textContent = `${W.toFixed(1)} × ${L.toFixed(1)} m · ${(W * L).toFixed(1)} m²`
+  document.getElementById('roomInfo').textContent = `${W.toFixed(1)} × ${L.toFixed(1)} ${tr("m")} · ${(W * L).toFixed(1)} ${tr("m")}²`
  }
 
  /* ---------- items ---------- */
@@ -432,7 +433,7 @@ export function initPlanner() {
   const it = { id: uid++, type, x: 0, z: 0, rot: 0, color: c.color }
   const spot = findSpot(it)
   if (spot) Object.assign(it, spot)
-  else toast(c.w > state.W && c.w > state.L ? `The ${c.name.toLowerCase()} is bigger than this room.` : 'No free space left, so it is in the middle. Drag things around!')
+  else toast(c.w > state.W && c.w > state.L ? 'This piece is bigger than the room.' : 'No free space left, so it is in the middle. Drag things around!')
   clampItem(it)
   state.items.push(it)
   spawnMesh(it)
@@ -512,9 +513,9 @@ export function initPlanner() {
   insp.hidden = !it
   if (it) {
    const c = CATALOG[it.type]
-   document.getElementById('inspName').textContent = c.name + (c.sell ? ' ★' : '')
-   document.getElementById('inspSize').textContent = `${Math.round(c.w * 100)} × ${Math.round(c.d * 100)} cm`
-   document.getElementById('inspColors').innerHTML = COLORS.map(([n, hex], i) => `<button style="background:${hex}" title="${n}" aria-label="${n}" aria-pressed="${it.color === i}" data-c="${i}"></button>`).join('')
+   document.getElementById('inspName').textContent = tr(c.name) + (c.sell ? ' ★' : '')
+   document.getElementById('inspSize').textContent = `${Math.round(c.w * 100)} × ${Math.round(c.d * 100)} ${tr("cm")}`
+   document.getElementById('inspColors').innerHTML = COLORS.map(([n, hex], i) => `<button style="background:${hex}" title="${tr(n)}" aria-label="${tr(n)}" aria-pressed="${it.color === i}" data-c="${i}"></button>`).join('')
    if (!reduce) gsap.fromTo(it.mesh.scale, { x: 1.06, y: 0.92, z: 1.06 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1,.35)' })
   }
   updateWarn()
@@ -524,8 +525,8 @@ export function initPlanner() {
   const w = document.getElementById('inspWarn')
   if (!sel) { w.textContent = ''; return }
   const c = CATALOG[sel.type], { fw, fd } = footprint(sel)
-  if (fw > state.W || fd > state.L) w.textContent = 'This piece is bigger than the room.'
-  else if (clashes.has(sel)) w.textContent = 'This piece overlaps another one.'
+  if (fw > state.W || fd > state.L) w.textContent = tr('This piece is bigger than the room.')
+  else if (clashes.has(sel)) w.textContent = tr('This piece overlaps another one.')
   else w.textContent = ''
  }
 
@@ -539,7 +540,7 @@ export function initPlanner() {
   const solid = state.items.filter(it => !CATALOG[it.type].flat)
   const used = solid.reduce((a, it) => a + CATALOG[it.type].w * CATALOG[it.type].d, 0)
   const area = state.W * state.L
-  document.getElementById('usage').textContent = state.items.length ? `${state.items.length} piece${state.items.length > 1 ? 's' : ''} · ${Math.max(0, area - used).toFixed(1)} m² free` : ''
+  document.getElementById('usage').textContent = state.items.length ? ar() ? `عدد القطع: ${state.items.length} · المساحة المتبقية: ${Math.max(0,area-used).toFixed(1)} م²` : `${state.items.length} piece${state.items.length > 1 ? 's' : ''} · ${Math.max(0, area - used).toFixed(1)} m² free` : ''
   for (const k of ['W', 'L']) { document.getElementById('room' + k).value = state[k]; document.getElementById('room' + k + 'n').value = state[k].toFixed(1) }
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === state.floor))
   document.querySelectorAll('#walls button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === state.wall))
@@ -674,13 +675,17 @@ export function initPlanner() {
 
  /* ---------- UI ---------- */
  const $ = id => document.getElementById(id)
- $('catalog').innerHTML = Object.entries(CATALOG).map(([k, c]) => `<button data-add="${k}"><span class="ic">${ICON[c.icon]}</span>${c.name}${c.sell ? ' ★' : ''}<small>${Math.round(c.w * 100)}×${Math.round(c.d * 100)}</small></button>`).join('')
+ function labelsUI(){
+ $('catalog').innerHTML = Object.entries(CATALOG).map(([k, c]) => `<button data-add="${k}"><span class="ic">${ICON[c.icon]}</span>${tr(c.name)}${c.sell ? ' ★' : ''}<small>${Math.round(c.w * 100)}×${Math.round(c.d * 100)}</small></button>`).join('')
+ $('floors').innerHTML = Object.keys(FLOORS).map(f => `<button data-f="${f}">${tr(f)}</button>`).join('')
+ $('walls').innerHTML = WALLS.map((c, i) => `<button data-w="${i}" style="background:${c}" aria-label="${tr("Wall colour")} ${i + 1}"></button>`).join('')
+ $('presets').innerHTML = PRESETS.map(([n, w, l]) => `<button data-w="${w}" data-l="${l}">${tr(n)} ${w}×${l}</button>`).join('')
+ }
+ labelsUI()
+ window.addEventListener('languagechange',()=>{labelsUI();buildRoom();syncUI();select(sel);placeCamera()})
  $('catalog').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) add(b.dataset.add) })
- $('floors').innerHTML = Object.keys(FLOORS).map(f => `<button data-f="${f}">${f}</button>`).join('')
  $('floors').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; remember(); state.floor = b.dataset.f; buildRoom(); changed() })
- $('walls').innerHTML = WALLS.map((c, i) => `<button data-w="${i}" style="background:${c}" aria-label="Wall colour ${i + 1}"></button>`).join('')
  $('walls').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; remember(); state.wall = +b.dataset.w; buildRoom(); changed() })
- $('presets').innerHTML = PRESETS.map(([n, w, l]) => `<button data-w="${w}" data-l="${l}">${n} ${w}×${l}</button>`).join('')
  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSize(+b.dataset.w, +b.dataset.l) })
  $('roomW').addEventListener('input', e => setSize(e.target.value, state.L))
  $('roomL').addEventListener('input', e => setSize(state.W, e.target.value))
@@ -699,8 +704,8 @@ export function initPlanner() {
   const sell = state.items.filter(it => CATALOG[it.type].sell)
   if (!sell.length) return toast('Add a sofa, armchair or bed first.')
   const groups = {}
-  for (const it of sell) { const key = CATALOG[it.type].name + ' (' + COLORS[it.color][0].toLowerCase() + ')'; groups[key] = (groups[key] || 0) + 1 }
-  quote(['Hello Modern NC! Here is my room plan:', `Room: ${state.W.toFixed(1)} × ${state.L.toFixed(1)} m`, ...Object.entries(groups).map(([k, n]) => `- ${n} × ${k}`), 'Plan: ' + planLink()].join('\n'))
+  for (const it of sell) { const key = tr(CATALOG[it.type].name) + ' (' + tr(COLORS[it.color][0]).toLowerCase() + ')'; groups[key] = (groups[key] || 0) + 1 }
+  quote([tr('Hello Modern NC! Here is my room plan:'), `${tr('Room')}: ${state.W.toFixed(1)} × ${state.L.toFixed(1)} ${tr('m')}`, ...Object.entries(groups).map(([k, n]) => `- ${n} × ${k}`), tr('Plan')+': ' + planLink()].join('\n'))
  }
 
  /* ---------- start ---------- */
@@ -733,7 +738,8 @@ export function initPlanner() {
  resize()
  let visible = false
  new IntersectionObserver(e => visible = e[0].isIntersecting).observe(canvas)
- renderer.setAnimationLoop(time => {
+ let lastFrame=-100; renderer.setAnimationLoop(time => {
+  if(document.hidden || time-lastFrame<30)return; lastFrame=time
   if (!visible) return
   placeCamera()
   if (sel?.mesh) {

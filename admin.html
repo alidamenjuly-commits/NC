@@ -37,7 +37,7 @@ h2 small{font-weight:400;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .item{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .photo{position:relative;aspect-ratio:4/3;background:#eee6d8;display:grid;place-items:center;cursor:pointer;overflow:hidden}
-.photo img{width:100%;height:100%;object-fit:cover}
+.photo img{width:100%;height:100%;object-fit:contain}
 .photo span{position:absolute;inset:auto 10px 10px auto;background:#000a;color:#fff;font-size:.8rem;padding:5px 10px;border-radius:99px}
 .photo.busy::after{content:"Uploading…";position:absolute;inset:0;display:grid;place-items:center;background:#fffc;font-weight:600}
 .photo.missing{outline:2px dashed var(--red);outline-offset:-8px}
@@ -78,13 +78,13 @@ h2 small{font-weight:400;color:var(--muted)}
   <h2>Pieces <small id="count"></small></h2>
   <div class="grid" id="products"></div>
 
-  <h2>Website photos <small>(the two large photos near the bottom of the home page)</small></h2>
+  <h2>Website photos <small>(hero and large editorial photos)</small></h2>
   <div class="grid" id="photos"></div>
  </main>
 </section>
 
 <input type="file" id="file" accept="image/*" hidden>
-<datalist id="types"><option>Sofa</option><option>Corner sofa</option><option>Bed</option><option>Armchair</option><option>Ottoman</option></datalist>
+<datalist id="types"><option>Sofa</option><option>Corner sofa</option><option>Bed</option><option>Armchair</option><option>Ottoman</option><option>Bench</option><option>Table</option></datalist>
 <p class="toast" id="toast"></p>
 <script type="module" src="js/admin.js"></script>
 </body>

@@ -1,4 +1,4 @@
-import { DEFAULT_CONTENT, esc } from './config.js'
+import { DEFAULT_CONTENT, esc, mergeCatalog } from './config.js'
 
 const $ = id => document.getElementById(id)
 let password = sessionStorage.getItem('ncAdmin') || ''
@@ -19,7 +19,7 @@ async function api(path, body, type = 'application/json') {
 async function login() {
  const data = await api('/api/admin', { action: 'login' })
  sessionStorage.setItem('ncAdmin', password)
- content = structuredClone(data.content || DEFAULT_CONTENT)
+ content = mergeCatalog(data.content)
  content.photos ??= { ...DEFAULT_CONTENT.photos }
  $('login').hidden = true
  $('app').hidden = false
@@ -56,7 +56,9 @@ function render() {
      <label>Type<input data-f="type" value="${esc(p.type)}" list="types" maxlength="40"></label>
      <label>Price (optional)<input data-f="price" value="${esc(p.price)}" placeholder="e.g. $1,200" maxlength="40"></label>
     </div>
-    <label>Description (optional)<textarea data-f="description" rows="3" maxlength="1200">${esc(p.description)}</textarea></label>
+    <label>الاسم بالعربية<input dir="rtl" data-f="nameAr" maxlength="60" value="${esc(p.nameAr)}"></label>
+<label>الوصف بالعربية<textarea dir="rtl" data-f="descriptionAr" maxlength="1200">${esc(p.descriptionAr)}</textarea></label>
+<label>Description (optional)<textarea data-f="description" rows="3" maxlength="1200">${esc(p.description)}</textarea></label>
    </div>
    <div class="tools">
     <button class="btn small" data-act="up" ${i ? '' : 'disabled'} aria-label="Move earlier">↑</button>
@@ -66,7 +68,7 @@ function render() {
    </div>
   </article>`).join('') + '<button class="add" id="addProduct">+ Add a piece</button>'
 
- const labels = { mood1: 'Large photo 1', mood2: 'Large photo 2' }
+ const labels = { hero: 'Fallback photo when 3D is unavailable', mood1: 'Large photo 1', mood2: 'Large photo 2' }
  $('photos').innerHTML = Object.keys(labels).map(k => `
   <article class="item" data-k="${k}">
    <div class="photo" data-photo="site"><img src="${esc(content.photos[k])}" alt=""><span>Change photo</span></div>

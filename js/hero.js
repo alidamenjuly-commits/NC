@@ -1,39 +1,31 @@
+import {tr,ar,localPiece,refresh} from './arabic.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const MODEL = 'models/sofa.glb'
 const MODEL_BYTES = 3149844
-const SWATCH_COLORS = { champagne: '#d9c29b', navy: '#2b3757', gray: '#8f8d8b', black: '#232120', 'pale pink': '#e6bdb6' }
-
-// Camera stops for each scroll chapter: camera position, look-at target, sofa turn, sideways shift of the picture.
-const STOPS = [
- { px: 3.0, py: 1.35, pz: 4.3, tx: 0, ty: 0.42, tz: 0, rot: -0.35, shift: -0.16 },
- { px: 1.9, py: 1.1, pz: 2.2, tx: 0.35, ty: 0.45, tz: 0, rot: 0.3, shift: 0.22 },
- { px: -1.45, py: 0.32, pz: 1.55, tx: -0.72, ty: 0.16, tz: 0.15, rot: -0.15, shift: -0.15 },
- { px: 0, py: 1.05, pz: 4.8, tx: 0, ty: 0.36, tz: 0, rot: 0, shift: 0 },
-]
 
 export async function initHero(onProgress) {
  const canvas = document.getElementById('sofa3d')
- const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
- renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' })
+ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
  renderer.toneMapping = THREE.ACESFilmicToneMapping
  renderer.toneMappingExposure = 1.1
- renderer.shadowMap.enabled = true
+ renderer.shadowMap.enabled = false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
  const scene = new THREE.Scene()
  const pmrem = new THREE.PMREMGenerator(renderer)
  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
- scene.environmentIntensity = 0.7
+ scene.environmentIntensity = 0.56;pmrem.dispose()
 
  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60)
 
  const key = new THREE.SpotLight('#ffe7c4', 38, 14, 0.6, 0.65, 1.6)
  key.position.set(2.2, 4.6, 3.2)
  key.castShadow = true
- key.shadow.mapSize.set(2048, 2048)
+ key.shadow.mapSize.set(1024, 1024)
  key.shadow.bias = -0.0002
  key.shadow.normalBias = 0.02
  key.shadow.radius = 6
@@ -54,7 +46,7 @@ export async function initHero(onProgress) {
   new THREE.MeshStandardMaterial({ color: '#3a3026', roughness: 0.85, metalness: 0, alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false })
  )
  floor.rotation.x = -Math.PI / 2
- floor.receiveShadow = true
+ floor.visible = false
  scene.add(floor)
 
  // Soft contact shadow right under the sofa.
@@ -80,103 +72,58 @@ export async function initHero(onProgress) {
  const sofa = new THREE.Group()
  sofa.add(model)
  scene.add(sofa)
- blob.scale.set(size.x * 1.25, size.z * 1.6, 1)
+ sofa.add(blob);blob.scale.set(size.x * 1.25, size.z * 1.6, 1)
  key.target.position.set(0, 0.3, 0)
 
- // Colour variants stored inside the model (KHR_materials_variants).
- const json = gltf.parser.json
- const variants = (json.extensions?.KHR_materials_variants?.variants || []).map(v => v.name)
- const fabric = []
- model.traverse(o => {
-  if (!o.isMesh) return
-  const a = gltf.parser.associations.get(o)
-  if (!a || a.meshes === undefined) return
-  const map = json.meshes[a.meshes].primitives[a.primitives ?? 0]?.extensions?.KHR_materials_variants?.mappings
-  if (map) fabric.push({ mesh: o, map })
- })
- async function setVariant(i) {
-  await Promise.all(fabric.map(async ({ mesh, map }) => {
-   const m = map.find(m => m.variants.includes(i))
-   if (m) mesh.material = await gltf.parser.getDependency('material', m.material)
-  }))
+ const fabric=[]
+ model.traverse(o=>{if(o.isMesh && /fabric/i.test(o.material.name)){o.material=o.material.clone();fabric.push(o.material)}})
+ const colors={Beige:'#dcbf97',Greige:'#b2a698',Gray:'#83858a',Black:'#222224',White:'#faf8f3'}
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const swatches=document.querySelector('#swatches')
+ let angle=reduce?-.36:-.95,goal=-.36,visible=true,frame=0,previous=0,drag=null
+ const shade=new THREE.Color(),target=new THREE.Color()
+ function request(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw)}
+ function draw(time){
+  frame=0
+  if(!visible||document.hidden)return
+  const dt=Math.min(50,time-previous);previous=time
+  const k=reduce||drag?1:1-Math.exp(-dt/105)
+  angle+=(goal-angle)*k
+  shade.lerp(target,k)
+  const moving=Math.abs(angle-goal)>.001||Math.abs(shade.r-target.r)+Math.abs(shade.g-target.g)+Math.abs(shade.b-target.b)>.002
+  if(!moving){angle=goal;shade.copy(target)}
+  for(const m of fabric){m.color.copy(shade);if(m.sheenColor)m.sheenColor.copy(shade).multiplyScalar(.25)}
+  sofa.rotation.y=angle
+  renderer.render(scene,camera)
+  if(!canvas.parentElement.classList.contains('ready')) canvas.parentElement.classList.add('ready')
+  if(moving)request()
  }
- await setVariant(0)
- const swatches = document.getElementById('swatches')
- swatches.innerHTML = variants.map((name, i) => `<button class="swatch" role="radio" aria-checked="${i === 0}" data-i="${i}"><i style="background:${SWATCH_COLORS[name.toLowerCase()] || '#999'}"></i>${name}</button>`).join('')
- swatches.querySelectorAll('.swatch').forEach(btn => btn.addEventListener('click', async () => {
-  swatches.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-checked', s === btn))
-  await setVariant(+btn.dataset.i)
-  gsap.fromTo(sofa.scale, { x: 1, y: 1, z: 1 }, { keyframes: [{ y: 0.96, x: 1.02, z: 1.02, duration: 0.12 }, { y: 1, x: 1, z: 1, duration: 0.6, ease: 'elastic.out(1,.4)' }] })
- }))
-
- // Camera state animated by scroll.
- const cam = { ...STOPS[0] }
- let spin = 0, spinVel = 0, dragging = false, lastX = 0, intro = { k: 0 }
- canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId) })
- canvas.addEventListener('pointermove', e => { if (!dragging) return; spinVel = (e.clientX - lastX) * 0.008; spin += spinVel; lastX = e.clientX })
- canvas.addEventListener('pointerup', () => dragging = false)
- // Touch: horizontal swipe turns, vertical swipe still scrolls the page.
- let tStart = null
- canvas.addEventListener('touchstart', e => { tStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, lock: null } }, { passive: true })
- canvas.addEventListener('touchmove', e => {
-  if (!tStart) return
-  const t = e.touches[0], dx = t.clientX - tStart.x, dy = t.clientY - tStart.y
-  if (tStart.lock === null && Math.hypot(dx, dy) > 8) tStart.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-  if (tStart.lock === 'x') { spinVel = dx * 0.008; spin += spinVel; tStart.x = t.clientX; tStart.y = t.clientY }
- }, { passive: true })
- canvas.addEventListener('touchend', () => tStart = null)
-
- let w = 0, h = 0
- function resize() {
-  w = canvas.clientWidth; h = canvas.clientHeight
-  renderer.setSize(w, h, false)
-  camera.aspect = w / h
-  camera.updateProjectionMatrix()
+ function choose(name){
+  target.set(colors[name]).multiplyScalar(.54)
+  for(const el of swatches.children)el.setAttribute('aria-pressed',el.dataset.original===name)
+  request()
  }
- new ResizeObserver(resize).observe(canvas)
- resize()
-
- let visible = true
- new IntersectionObserver(e => visible = e[0].isIntersecting).observe(canvas)
- const target = new THREE.Vector3(), pos = new THREE.Vector3()
- const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
- renderer.setAnimationLoop(time => {
-  if (!visible) return
-  const t = time / 1000
-  if (!dragging) { spinVel *= 0.94; spin += spinVel; spin *= 0.985 }
-  const narrow = camera.aspect < 1
-  const scale = narrow ? Math.min(2.5, 1.05 / camera.aspect) : 1
-  target.set(cam.tx, cam.ty, cam.tz)
-  pos.set(cam.px, cam.py, cam.pz).sub(target).multiplyScalar(scale * (1 + (1 - intro.k) * 0.6)).add(target)
-  if (!reduce) pos.y += Math.sin(t * 0.6) * 0.03
-  camera.position.copy(pos)
-  camera.lookAt(narrow ? target.clone().add(new THREE.Vector3(0, -0.12, 0)) : target)
-  const s = narrow ? 0 : cam.shift
-  if (s) camera.setViewOffset(w, h, s * w, 0, w, h); else camera.clearViewOffset()
-  sofa.rotation.y = cam.rot + spin + (1 - intro.k) * -0.9
-  sofa.position.y = (1 - intro.k) * 0.25
-  renderer.render(scene, camera)
- })
-
- // Scroll-driven timeline across the hero.
- const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom bottom', scrub: 1.2 } })
- const ch = i => document.querySelector(`.chapter[data-ch="${i}"]`)
- tl.to(cam, { ...STOPS[1], duration: 1 }, 0)
-  .to(cam, { ...STOPS[2], duration: 1 }, 1)
-  .to(cam, { ...STOPS[3], duration: 1 }, 2)
-  .to(ch(0), { autoAlpha: 0, y: -60, duration: 0.3, ease: 'power1.in' }, 0.05)
-  .to('#scrollCue', { autoAlpha: 0, duration: 0.2 }, 0)
-  .fromTo(ch(1), { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 0.6)
-  .to(ch(1), { autoAlpha: 0, y: -60, duration: 0.3, ease: 'power1.in' }, 1.3)
-  .fromTo(ch(2), { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 1.6)
-  .to(ch(2), { autoAlpha: 0, y: -60, duration: 0.3, ease: 'power1.in' }, 2.3)
-  .fromTo(ch(3), { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 2.6)
-  .to({}, { duration: 0.5 }, 3)
-
- return {
-  reveal() {
-   gsap.to(canvas, { opacity: 1, duration: 1.2, ease: 'power2.out' })
-   gsap.to(intro, { k: 1, duration: 2.2, ease: 'expo.out' })
-  }
+ for(const [name,color] of Object.entries(colors)){
+  const btn=document.createElement('button');btn.dataset.original=name;btn.textContent=tr(name);btn.style.setProperty('--c',color);btn.onclick=()=>choose(name);swatches.append(btn)
  }
+ choose('Beige');shade.copy(target)
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1250000/(w*h))))
+  renderer.setSize(w,h,false);camera.aspect=w/h
+  const distance=Math.max(Math.hypot(size.x,size.z)*.56/camera.aspect,size.y*.78+size.z*.18)/Math.tan(Math.PI/12)+size.z*.32
+  camera.position.set(0,size.y*.49+distance*.22,distance);camera.lookAt(0,size.y*.49,0);camera.updateProjectionMatrix();request()
+ }
+ new ResizeObserver(resize).observe(canvas);resize()
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;request()}).observe(canvas)
+ document.addEventListener('visibilitychange',request)
+ canvas.onpointerdown=e=>{drag={x:e.clientX,a:angle};canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(drag){goal=drag.a+(e.clientX-drag.x)*.009;request()}}
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{drag=null}
+ function turn(n){goal+=n;request()}
+ canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-.5:.5)}}
+ document.querySelector('#prev').onclick=()=>turn(-.65)
+ document.querySelector('#next').onclick=()=>turn(.65)
+ document.querySelector('#reset').onclick=()=>{goal=-.36+Math.round((angle+.36)/(2*Math.PI))*2*Math.PI;request()}
+ swatches.hidden=false;document.querySelector('.turn').hidden=false
 }
