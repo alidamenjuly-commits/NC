@@ -1,3 +1,4 @@
+import { folderFor } from './folders.js'
 import {tr,ar,localPiece,refresh} from './arabic.js'
 import {initI18n} from './i18n.js'
 initI18n()
@@ -15,6 +16,7 @@ loadContent().then(({ products }) => {
  if(!source){$('pd').removeAttribute('aria-busy');$('pd').innerHTML='<a href="./#collection" class="btn btn-accent">'+tr('Back to collection')+'</a>';return}
  pixel('track','ViewContent',{content_ids:[source.id],content_name:source.name,content_type:'product'})
  function render(){
+ document.querySelector('.product-back').href = './#collection/' + folderFor(source)
  const p=localPiece(source)
  if (!p) return
  document.title = p.name+' · '+tr('Modern NC Furniture')

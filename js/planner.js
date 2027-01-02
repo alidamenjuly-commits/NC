@@ -273,22 +273,17 @@ export function initPlanner() {
  const canvas = document.getElementById('room3d')
  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
  let renderer
- try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }) } catch { document.getElementById('plannerError').hidden = false; return }
+ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }) } catch { document.getElementById('plannerError').hidden = false; return }
+ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35))
  renderer.shadowMap.enabled = true
- renderer.shadowMap.type = THREE.PCFSoftShadowMap
- // Shadows are only redrawn while something is changing, never on idle frames.
- renderer.shadowMap.autoUpdate = false
- // Render on demand: draw for a short while after any change, then stop.
- let wakeUntil = 0
- const wake = (ms = 1600) => { wakeUntil = Math.max(wakeUntil, performance.now() + ms) }
+ renderer.shadowMap.type = THREE.PCFShadowMap
  const scene = new THREE.Scene()
  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200)
  scene.add(new THREE.HemisphereLight('#ffffff', '#ffd9a8', 1.6))
  const sun = new THREE.DirectionalLight('#fff4e0', 2.2)
  sun.position.set(-4, 9, 6)
  sun.castShadow = true
- sun.shadow.mapSize.set(2048, 2048)
- sun.shadow.radius = 3
+ sun.shadow.mapSize.set(1024, 1024)
  sun.shadow.bias = -0.0006
  sun.shadow.normalBias = 0.03
  scene.add(sun, sun.target)
@@ -567,41 +562,9 @@ export function initPlanner() {
  /* ---------- camera ---------- */
  const view = { yaw: 0.65, pitch: 0.82, zoom: 1 }
  let dist = 10
- const corner = new THREE.Vector3()
- let frame = { x: 0, y: 0 }
  function fitCamera() {
-  // Find the distance at which the whole room (walls and size labels included) fits the free part of the stage,
-  // then shift the picture so the room sits in the middle of that free area (not under the pills and buttons).
-  const { W, L } = state, pts = []
-  for (const x of [-W / 2 - 0.15, W / 2 + 0.15]) for (const z of [-L / 2 - 0.15, L / 2 + 0.15]) pts.push([x, -0.1, z], [x, 2.7, z])
-  pts.push([0, 0.2, L / 2 + 0.8], [W / 2 + 0.8, 0.2, 0], [0, 0.2, -L / 2 - 0.8], [-W / 2 - 0.8, 0.2, 0])
-  const narrow = camera.aspect < 0.9
-  const box = narrow ? { x0: -0.94, x1: 0.74, y0: -0.9, y1: 0.66 } : { x0: -0.86, x1: 0.84, y0: -0.88, y1: 0.8 }
-  const saved = { ...view }
-  view.yaw = 0.65; view.pitch = 0.82; view.zoom = 1
-  camera.clearViewOffset()
-  const bounds = () => {
-   placeCamera(); camera.updateMatrixWorld()
-   let x0 = 9, x1 = -9, y0 = 9, y1 = -9
-   for (const p of pts) { corner.set(p[0], p[1], p[2]).project(camera); x0 = Math.min(x0, corner.x); x1 = Math.max(x1, corner.x); y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y) }
-   return { x0, x1, y0, y1 }
-  }
-  let lo = 2, hi = 80
-  for (let i = 0; i < 24; i++) {
-   dist = (lo + hi) / 2
-   const r = bounds()
-   if (r.x1 - r.x0 <= box.x1 - box.x0 && r.y1 - r.y0 <= box.y1 - box.y0) hi = dist; else lo = dist
-  }
-  dist = hi
-  const r = bounds()
-  frame = { x: (r.x0 + r.x1) / 2 - (box.x0 + box.x1) / 2, y: (r.y0 + r.y1) / 2 - (box.y0 + box.y1) / 2 }
-  applyFrame()
-  Object.assign(view, saved)
-  wake()
- }
- function applyFrame() {
-  const fw = canvas.clientWidth || 1, fh = canvas.clientHeight || 1
-  camera.setViewOffset(fw, fh, frame.x * fw / 2, -frame.y * fh / 2, fw, fh)
+  const half = Math.hypot(state.W, state.L) / 2 + 0.6
+  dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect * 0.91)
  }
  function placeCamera() {
   const d = dist / view.zoom
@@ -719,7 +682,7 @@ export function initPlanner() {
  $('presets').innerHTML = PRESETS.map(([n, w, l]) => `<button data-w="${w}" data-l="${l}">${tr(n)} ${w}×${l}</button>`).join('')
  }
  labelsUI()
- window.addEventListener('languagechange',()=>{labelsUI();buildRoom();syncUI();select(sel);placeCamera();wake()})
+ window.addEventListener('languagechange',()=>{labelsUI();buildRoom();syncUI();select(sel);placeCamera()})
  $('catalog').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) add(b.dataset.add) })
  $('floors').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; remember(); state.floor = b.dataset.f; buildRoom(); changed() })
  $('walls').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; remember(); state.wall = +b.dataset.w; buildRoom(); changed() })
@@ -760,14 +723,12 @@ export function initPlanner() {
  }
  history.length = 0
  syncUI()
- document.fonts?.ready.then(() => { buildRoom(); placeCamera(); wake() })
+ document.fonts?.ready.then(() => { buildRoom(); placeCamera() })
 
  let w = 0, h = 0
  function resize() {
   w = canvas.clientWidth; h = canvas.clientHeight
   if (!w || !h) return
-  // Sharp on retina screens, but cap the pixel count so big or 4K screens stay smooth.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2600000 / (w * h))))
   renderer.setSize(w, h, false)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
@@ -776,16 +737,10 @@ export function initPlanner() {
  new ResizeObserver(resize).observe(canvas)
  resize()
  let visible = false
- new IntersectionObserver(e => { visible = e[0].isIntersecting; wake() }).observe(canvas)
- document.addEventListener('visibilitychange', () => wake())
- // Any interaction with the planner keeps it drawing (GSAP tweens included) for a moment.
- const plannerEl = document.getElementById('planner')
- for (const type of ['pointerdown', 'pointermove', 'click', 'input', 'change', 'keydown', 'touchmove']) plannerEl.addEventListener(type, () => wake(), { capture: true, passive: true })
- renderer.setAnimationLoop(time => {
-  if (!visible || document.hidden) return
-  const busy = time < wakeUntil || drag || orbit || pinch
-  if (!busy && !sel) return
-  if (busy) renderer.shadowMap.needsUpdate = true
+ new IntersectionObserver(e => visible = e[0].isIntersecting).observe(canvas)
+ let lastFrame=-100; renderer.setAnimationLoop(time => {
+  if(document.hidden || time-lastFrame<30)return; lastFrame=time
+  if (!visible) return
   placeCamera()
   if (sel?.mesh) {
    const { fw, fd } = footprint(sel)
@@ -800,7 +755,6 @@ export function initPlanner() {
 
  // Intro: pieces bounce in when the planner first scrolls into view.
  if (!reduce) ScrollTrigger.create({ trigger: '#stage', start: 'top 75%', once: true, onEnter: () => {
-  wake(2600)
   state.items.forEach((it, i) => {
    gsap.fromTo(it.mesh.scale, { x: .01, y: .01, z: .01 }, { x: 1, y: 1, z: 1, duration: .8, delay: i * .08, ease: 'elastic.out(1,.45)' })
    gsap.fromTo(it.mesh.position, { y: 1.5 }, { y: 0, duration: .7, delay: i * .08, ease: 'bounce.out' })

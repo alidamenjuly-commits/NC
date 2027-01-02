@@ -8,11 +8,11 @@ const MODEL_BYTES = 3149844
 
 export async function initHero(onProgress) {
  const canvas = document.getElementById('sofa3d')
- const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' })
+ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
  renderer.toneMapping = THREE.ACESFilmicToneMapping
  renderer.toneMappingExposure = 1.1
- renderer.shadowMap.enabled = true
- // The hero only renders when the sofa turns or changes colour, so real shadows cost nothing at rest.
+ renderer.shadowMap.enabled = false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
  const scene = new THREE.Scene()
@@ -25,7 +25,7 @@ export async function initHero(onProgress) {
  const key = new THREE.SpotLight('#ffe7c4', 38, 14, 0.6, 0.65, 1.6)
  key.position.set(2.2, 4.6, 3.2)
  key.castShadow = true
- key.shadow.mapSize.set(2048, 2048)
+ key.shadow.mapSize.set(1024, 1024)
  key.shadow.bias = -0.0002
  key.shadow.normalBias = 0.02
  key.shadow.radius = 6
@@ -48,11 +48,6 @@ export async function initHero(onProgress) {
  floor.rotation.x = -Math.PI / 2
  floor.visible = false
  scene.add(floor)
- // Invisible ground that only shows the sofa's real shadow.
- const catcher = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.34 }))
- catcher.rotation.x = -Math.PI / 2
- catcher.receiveShadow = true
- scene.add(catcher)
 
  // Soft contact shadow right under the sofa.
  const blobC = document.createElement('canvas')
@@ -114,7 +109,7 @@ export async function initHero(onProgress) {
  choose('Beige');shade.copy(target)
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(2600000/(w*h))))
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1250000/(w*h))))
   renderer.setSize(w,h,false);camera.aspect=w/h
   const distance=Math.max(Math.hypot(size.x,size.z)*.56/camera.aspect,size.y*.78+size.z*.18)/Math.tan(Math.PI/12)+size.z*.32
   camera.zoom=w<560?1.12:1.04;camera.position.set(0,size.y*.49+distance*.22,distance);camera.lookAt(0,size.y*.49,0);camera.updateProjectionMatrix();request()
